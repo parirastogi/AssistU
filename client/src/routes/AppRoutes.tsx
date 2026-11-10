@@ -1,0 +1,49 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { LandingPage } from '../pages/LandingPage';
+import { LoginPage } from '../pages/LoginPage';
+import { SignupPage } from '../pages/SignupPage';
+import { DashboardPage } from '../pages/DashboardPage';
+import { ProfilePage } from '../pages/ProfilePage';
+import { NotFoundPage } from '../pages/NotFoundPage';
+import { AdminAssessmentsPage } from '../pages/college/AdminAssessmentsPage';
+import { CreateAssessmentPage } from '../pages/college/CreateAssessmentPage';
+import { AssessmentResultsPage } from '../pages/college/AssessmentResultsPage';
+import { TakeAssessmentPage } from '../pages/college/TakeAssessmentPage';
+import { DashboardLayout } from '../layouts/DashboardLayout';
+import { ProtectedRoute } from './ProtectedRoute';
+
+export const AppRoutes: React.FC = () => {
+  return (
+    <Routes>
+      {/* Public Routes */}
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+
+      {/* Public / Student Assessment Link Route (accessible directly via shared link) */}
+      <Route path="/test/:testCode" element={<TakeAssessmentPage />} />
+
+      {/* Protected Routes wrapped with DashboardLayout */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+
+        {/* College Assessment Routes */}
+        <Route path="/college/admin" element={<AdminAssessmentsPage />} />
+        <Route path="/college/create" element={<CreateAssessmentPage />} />
+        <Route path="/college/assessment/:id/results" element={<AssessmentResultsPage />} />
+      </Route>
+
+      {/* Catch-all */}
+      <Route path="/404" element={<NotFoundPage />} />
+      <Route path="*" element={<Navigate to="/404" replace />} />
+    </Routes>
+  );
+};
