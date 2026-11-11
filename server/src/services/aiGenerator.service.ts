@@ -1,4 +1,3 @@
-import axios from 'axios';
 import {
   AssessmentModuleType,
   Question,
@@ -60,24 +59,27 @@ ${input.customInstructions ? `EXTRA INSTRUCTIONS: ${input.customInstructions}` :
     if (n8nUrl) {
       try {
         console.log(`📡 Dispatching generation request to n8n Webhook: ${n8nUrl}`);
-        const response = await axios.post(
-          n8nUrl,
-          {
+        const response = await fetch(n8nUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
             prompt: promptText,
             topics: input.topics,
             referenceQuestion: input.referenceQuestion,
             modules: input.includedModules,
             difficulty: input.difficulty,
             timestamp: new Date().toISOString(),
-          },
-          { timeout: 15000 }
-        );
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
 
-        if (response.data && Array.isArray(response.data.questions) && response.data.questions.length > 0) {
-          const rawResponseStr = JSON.stringify(response.data);
+        const data = (await response.json()) as any;
+
+        if (data && Array.isArray(data.questions) && data.questions.length > 0) {
+          const rawResponseStr = JSON.stringify(data);
           const completionTokens = estimateTokens(rawResponseStr);
           return {
-            questions: response.data.questions,
+            questions: data.questions,
             tokenUsage: {
               promptTokens,
               completionTokens,
