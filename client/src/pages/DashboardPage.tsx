@@ -59,7 +59,11 @@ export const DashboardPage: React.FC = () => {
     }
   }, [user]);
 
-  const handleCardClick = (title: string, desc?: string) => {
+  const handleCardClick = (title: string, desc?: string, id?: string) => {
+    if (id === 'coding-practice') {
+      navigate('/practice');
+      return;
+    }
     setModalData({
       isOpen: true,
       title,
@@ -106,7 +110,7 @@ export const DashboardPage: React.FC = () => {
       description: 'Targeted algorithm & data structure exercises with progressive reasoning and edge-case validation.',
       icon: Code2,
       accentColor: 'text-[#06B6D4] bg-cyan-500/10 border-cyan-500/20',
-      badge: 'Algorithms & DSA',
+      badge: 'Active • 42 FAANG',
     },
     {
       id: 'revision-assessment',
@@ -393,7 +397,7 @@ export const DashboardPage: React.FC = () => {
             return (
               <Card
                 key={feature.id}
-                onClick={() => handleCardClick(feature.title, feature.description)}
+                onClick={() => handleCardClick(feature.title, feature.description, feature.id)}
                 className="group cursor-pointer bg-[#111827] border-[#1E293B] hover:border-indigo-500/50 hover:bg-[#131D33] transition-all duration-200 flex flex-col justify-between"
               >
                 <CardHeader className="space-y-3 pb-3">
