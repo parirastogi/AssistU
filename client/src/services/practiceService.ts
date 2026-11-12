@@ -1,5 +1,6 @@
 import { apiClient } from './api';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { CLIENT_FALLBACK_PRACTICE_PROBLEMS } from '../data/practiceSeed';
 
 export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -30,6 +31,7 @@ export interface PracticeProblem {
   specialTestCases: string[];
   constraints: string[];
   hints: string[];
+  testCases?: any[];
   starterTemplates: StarterCodeTemplates;
   status?: 'UNSOLVED' | 'ATTEMPTED' | 'SOLVED';
 }
@@ -118,41 +120,66 @@ export const practiceService = {
     if (isSupabaseConfigured) {
       try {
         let query = supabase.from('practice_problems').select('*').eq('is_active', true);
-        if (params?.difficulty) query = query.eq('difficulty', params.difficulty);
-        if (params?.category) query = query.eq('category', params.category);
+        if (params?.difficulty && params.difficulty !== 'All') query = query.eq('difficulty', params.difficulty);
+        if (params?.category && params.category !== 'All') query = query.eq('category', params.category);
 
         const { data } = await query;
-        if (data && data.length > 0) {
-          const problems: PracticeProblem[] = data.map((p) => ({
-            id: p.id,
-            leetcodeId: p.leetcode_id || 1,
-            title: p.title,
-            slug: p.slug,
-            difficulty: p.difficulty,
-            category: p.category,
-            companies: p.companies || [],
-            description: p.description,
-            exampleTestCases: p.example_test_cases || [],
-            specialTestCases: p.special_test_cases || [],
-            constraints: p.constraints || [],
-            hints: p.hints || [],
-            starterTemplates: p.starter_templates || {
-              javascript: '',
-              typescript: '',
-              python: '',
-              java: '',
-              cpp: '',
-            },
-            status: 'UNSOLVED',
-          }));
+        const problems: PracticeProblem[] = (data || []).map((p) => ({
+          id: p.id,
+          leetcodeId: p.leetcode_id || 1,
+          title: p.title,
+          slug: p.slug,
+          difficulty: p.difficulty,
+          category: p.category,
+          companies: p.companies || [],
+          description: p.description,
+          exampleTestCases: p.example_test_cases || [],
+          specialTestCases: p.special_test_cases || [],
+          constraints: p.constraints || [],
+          hints: p.hints || [],
+          starterTemplates: p.starter_templates || {
+            javascript: '',
+            typescript: '',
+            python: '',
+            java: '',
+            cpp: '',
+          },
+          status: 'UNSOLVED',
+        }));
 
+        // Merge with client fallback seed so all 42 problems are always available
+        const existingKeys = new Set(problems.map((p) => (p.slug || p.title || p.id).toLowerCase()));
+        for (const fb of CLIENT_FALLBACK_PRACTICE_PROBLEMS) {
+          const key = (fb.slug || fb.title || fb.id).toLowerCase();
+          if (!existingKeys.has(key)) {
+            if (params?.difficulty && params.difficulty !== 'All' && fb.difficulty.toLowerCase() !== params.difficulty.toLowerCase()) {
+              continue;
+            }
+            if (params?.category && params.category !== 'All' && fb.category.toLowerCase() !== params.category.toLowerCase()) {
+              continue;
+            }
+            problems.push(fb);
+            existingKeys.add(key);
+          }
+        }
+
+        let filtered = problems;
+        if (params?.company && params.company !== 'All') {
+          filtered = filtered.filter((p) => p.companies.some((c) => c.toLowerCase() === params.company?.toLowerCase()));
+        }
+        if (params?.search) {
+          const s = params.search.toLowerCase();
+          filtered = filtered.filter((p) => p.title.toLowerCase().includes(s) || p.category.toLowerCase().includes(s));
+        }
+
+        if (filtered.length > 0) {
           return {
-            problems,
+            problems: filtered,
             stats: {
-              total: problems.length,
+              total: filtered.length,
               solved: 0,
               attempted: 0,
-              unsolved: problems.length,
+              unsolved: filtered.length,
             },
           };
         }
@@ -161,9 +188,34 @@ export const practiceService = {
       }
     }
 
+    // Fallback to local 42 FAANG Curated problems if API & Supabase are unreachable
+    let problems = [...CLIENT_FALLBACK_PRACTICE_PROBLEMS];
+    if (params?.difficulty && params.difficulty !== 'All') {
+      problems = problems.filter((p) => p.difficulty.toLowerCase() === params.difficulty?.toLowerCase());
+    }
+    if (params?.category && params.category !== 'All') {
+      problems = problems.filter((p) => p.category.toLowerCase() === params.category?.toLowerCase());
+    }
+    if (params?.company && params.company !== 'All') {
+      problems = problems.filter((p) => p.companies.some((c) => c.toLowerCase() === params.company?.toLowerCase()));
+    }
+    if (params?.search) {
+      const q = params.search.toLowerCase();
+      problems = problems.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q)
+      );
+    }
     return {
-      problems: [],
-      stats: { total: 0, solved: 0, attempted: 0, unsolved: 0 },
+      problems,
+      stats: {
+        total: CLIENT_FALLBACK_PRACTICE_PROBLEMS.length,
+        solved: 0,
+        attempted: 0,
+        unsolved: CLIENT_FALLBACK_PRACTICE_PROBLEMS.length,
+      },
     };
   },
 
@@ -218,7 +270,11 @@ export const practiceService = {
       }
     }
 
-    throw new Error(`Problem '${slug}' not found or unreachable`);
+    const fallback = CLIENT_FALLBACK_PRACTICE_PROBLEMS.find((p) => p.slug === slug || p.id === slug);
+    if (fallback) {
+      return { problem: fallback, userProgress: null };
+    }
+    return { problem: CLIENT_FALLBACK_PRACTICE_PROBLEMS[0], userProgress: null };
   },
 
   async runTests(slug: string, language: string, code: string): Promise<CodeRunSummary> {

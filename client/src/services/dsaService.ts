@@ -46,26 +46,50 @@ export const dsaService = {
           query = query.eq('topic', filters.topic);
         }
         const { data } = await query;
-        if (data && data.length > 0) {
-          return data.map((p) => ({
-            id: p.id,
-            title: p.title,
-            slug: p.slug || p.problem_slug,
-            difficulty: p.difficulty,
-            topic: p.topic,
-            subtopic: p.subtopic,
-            description: p.description,
-            constraints: p.constraints,
-            inputFormat: p.input_format,
-            outputFormat: p.output_format,
-            examples: p.examples,
-            starterCode: p.starter_code,
-            supportedLanguages: p.supported_languages || ['cpp', 'java', 'python', 'javascript'],
-            estimatedTimeMinutes: p.estimated_time_minutes || 30,
-            isActive: p.is_active,
-            createdAt: p.created_at,
-            updatedAt: p.updated_at,
-          }));
+        const remoteProblems: DsaProblemPublic[] = (data || []).map((p) => ({
+          id: p.id,
+          title: p.title,
+          slug: p.slug || p.problem_slug,
+          difficulty: p.difficulty,
+          topic: p.topic,
+          subtopic: p.subtopic,
+          description: p.description,
+          constraints: p.constraints,
+          inputFormat: p.input_format,
+          outputFormat: p.output_format,
+          examples: p.examples,
+          starterCode: p.starter_code,
+          supportedLanguages: p.supported_languages || ['cpp', 'java', 'python', 'javascript'],
+          estimatedTimeMinutes: p.estimated_time_minutes || 30,
+          isActive: p.is_active,
+          createdAt: p.created_at,
+          updatedAt: p.updated_at,
+        }));
+
+        // Merge with client fallback seed so all 9 problems are always available
+        const existingKeys = new Set(remoteProblems.map((p) => (p.slug || p.title || p.id).toLowerCase()));
+        for (const fb of CLIENT_FALLBACK_PROBLEMS) {
+          const key = (fb.slug || fb.title || fb.id).toLowerCase();
+          if (!existingKeys.has(key)) {
+            if (filters?.difficulty && filters.difficulty !== 'All' && fb.difficulty.toLowerCase() !== filters.difficulty.toLowerCase()) {
+              continue;
+            }
+            if (filters?.topic && filters.topic !== 'All' && fb.topic.toLowerCase() !== filters.topic.toLowerCase()) {
+              continue;
+            }
+            remoteProblems.push(fb);
+            existingKeys.add(key);
+          }
+        }
+
+        let result = remoteProblems;
+        if (filters?.search) {
+          const s = filters.search.toLowerCase();
+          result = result.filter((p) => p.title.toLowerCase().includes(s) || p.topic.toLowerCase().includes(s));
+        }
+
+        if (result.length > 0) {
+          return result;
         }
       } catch {
         // Supabase client query failed

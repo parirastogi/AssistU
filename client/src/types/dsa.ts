@@ -46,6 +46,8 @@ export interface DsaProblemPublic {
   supportedLanguages: SupportedLanguage[];
   estimatedTimeMinutes: number;
   isActive: boolean;
+  referenceSolution?: ReferenceSolution;
+  evaluationRubric?: any;
   createdAt: string;
   updatedAt: string;
   // User-specific session state if candidate has attempted it
