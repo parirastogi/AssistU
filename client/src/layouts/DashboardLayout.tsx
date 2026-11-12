@@ -277,13 +277,23 @@ export const DashboardLayout: React.FC = () => {
                   <span>Role-Based Assessment</span>
                 </button>
 
-                <button
-                  onClick={() => handleOpenComingSoon('Coding Practice', 'Topic-wise coding problems covering Arrays, Graphs, DP, Trees with reasoning-first validation.')}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors text-left"
+                <Link
+                  to="/practice"
+                  onClick={() => setIsSidebarOpen(false)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    location.pathname.startsWith('/practice')
+                      ? 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/20'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                  }`}
                 >
-                  <Code2 className="w-4 h-4 text-cyan-400" />
-                  <span>Coding Practice</span>
-                </button>
+                  <div className="flex items-center gap-3">
+                    <Code2 className="w-4 h-4 text-cyan-400" />
+                    <span>Coding Practice</span>
+                  </div>
+                  <span className="text-[10px] bg-cyan-500/20 text-cyan-300 font-bold px-1.5 py-0.5 rounded">
+                    42 FAANG
+                  </span>
+                </Link>
 
                 <button
                   onClick={() => handleOpenComingSoon('Revision Assessment', 'Personalized assessments dynamically targeted to your historical weak concepts and edge cases.')}
@@ -333,13 +343,23 @@ export const DashboardLayout: React.FC = () => {
                   <span>DBMS</span>
                 </button>
 
-                <button
-                  onClick={() => handleOpenComingSoon('Prompt Assessment', 'Evaluate prompt engineering capabilities, LLM steering, and guardrail design.')}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors text-left"
+                <Link
+                  to="/dsa"
+                  onClick={() => setIsSidebarOpen(false)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    location.pathname.startsWith('/dsa')
+                      ? 'bg-indigo-600/30 text-white font-semibold border border-indigo-500/30'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                  }`}
                 >
-                  <Terminal className="w-4 h-4 text-pink-400" />
-                  <span>Prompt Assessment</span>
-                </button>
+                  <div className="flex items-center gap-3">
+                    <Terminal className="w-4 h-4 text-pink-400 shrink-0" />
+                    <span>DSA Prompting Round</span>
+                  </div>
+                  <span className="text-[9px] bg-pink-500/20 text-pink-300 font-bold px-1.5 py-0.5 rounded border border-pink-500/30">
+                    Active
+                  </span>
+                </Link>
               </div>
             </div>
 

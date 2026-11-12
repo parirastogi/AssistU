@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
+    "seed:practice": "ts-node scripts/seedCodingPractice.ts",
     "start": "node dist/server.js"
   },
   "keywords": ["assessment", "express", "supabase", "typescript"],
