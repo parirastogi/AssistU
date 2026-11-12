@@ -4,6 +4,7 @@ import userRoutes from './user.routes';
 import collegeRoutes from './college.routes';
 import dsaRoutes from './dsa.routes';
 import codeRoutes from './code.routes';
+import practiceRoutes from './practice.routes';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/user', userRoutes);
 router.use('/college', collegeRoutes);
 router.use('/dsa', dsaRoutes);
 router.use('/code', codeRoutes);
+router.use('/practice', practiceRoutes);
 
 export default router;

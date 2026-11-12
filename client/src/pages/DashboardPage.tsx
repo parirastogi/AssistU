@@ -64,6 +64,10 @@ export const DashboardPage: React.FC = () => {
       navigate('/dsa');
       return;
     }
+    if (id === 'coding-practice') {
+      navigate('/practice');
+      return;
+    }
     setModalData({
       isOpen: true,
       title,
@@ -110,7 +114,7 @@ export const DashboardPage: React.FC = () => {
       description: 'Targeted algorithm & data structure exercises with progressive reasoning and edge-case validation.',
       icon: Code2,
       accentColor: 'text-[#06B6D4] bg-cyan-500/10 border-cyan-500/20',
-      badge: 'Algorithms & DSA',
+      badge: 'Active • 42 FAANG',
     },
     {
       id: 'revision-assessment',
