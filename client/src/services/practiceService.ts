@@ -1,4 +1,5 @@
 import { apiClient } from './api';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -102,19 +103,122 @@ export const practiceService = {
     search?: string;
     status?: string;
   }): Promise<{ problems: PracticeProblem[]; stats: PracticeStats }> {
-    const res = await apiClient.get('/practice/problems', { params });
+    try {
+      const res = await apiClient.get('/practice/problems', { params });
+      if (res.data?.data) {
+        return {
+          problems: res.data.data,
+          stats: res.data.stats,
+        };
+      }
+    } catch {
+      // Backend unreachable — fallback to direct Supabase query
+    }
+
+    if (isSupabaseConfigured) {
+      try {
+        let query = supabase.from('practice_problems').select('*').eq('is_active', true);
+        if (params?.difficulty) query = query.eq('difficulty', params.difficulty);
+        if (params?.category) query = query.eq('category', params.category);
+
+        const { data } = await query;
+        if (data && data.length > 0) {
+          const problems: PracticeProblem[] = data.map((p) => ({
+            id: p.id,
+            leetcodeId: p.leetcode_id || 1,
+            title: p.title,
+            slug: p.slug,
+            difficulty: p.difficulty,
+            category: p.category,
+            companies: p.companies || [],
+            description: p.description,
+            exampleTestCases: p.example_test_cases || [],
+            specialTestCases: p.special_test_cases || [],
+            constraints: p.constraints || [],
+            hints: p.hints || [],
+            starterTemplates: p.starter_templates || {
+              javascript: '',
+              typescript: '',
+              python: '',
+              java: '',
+              cpp: '',
+            },
+            status: 'UNSOLVED',
+          }));
+
+          return {
+            problems,
+            stats: {
+              total: problems.length,
+              solved: 0,
+              attempted: 0,
+              unsolved: problems.length,
+            },
+          };
+        }
+      } catch {
+        // fallback
+      }
+    }
+
     return {
-      problems: res.data.data,
-      stats: res.data.stats,
+      problems: [],
+      stats: { total: 0, solved: 0, attempted: 0, unsolved: 0 },
     };
   },
 
   async getProblem(slug: string): Promise<{ problem: PracticeProblem; userProgress: UserProblemProgress | null }> {
-    const res = await apiClient.get(`/practice/problems/${slug}`);
-    return {
-      problem: res.data.data,
-      userProgress: res.data.userProgress,
-    };
+    try {
+      const res = await apiClient.get(`/practice/problems/${slug}`);
+      if (res.data?.data) {
+        return {
+          problem: res.data.data,
+          userProgress: res.data.userProgress,
+        };
+      }
+    } catch {
+      // Backend unreachable — fallback to Supabase query
+    }
+
+    if (isSupabaseConfigured) {
+      try {
+        const { data } = await supabase
+          .from('practice_problems')
+          .select('*')
+          .eq('slug', slug)
+          .maybeSingle();
+
+        if (data) {
+          const problem: PracticeProblem = {
+            id: data.id,
+            leetcodeId: data.leetcode_id || 1,
+            title: data.title,
+            slug: data.slug,
+            difficulty: data.difficulty,
+            category: data.category,
+            companies: data.companies || [],
+            description: data.description,
+            exampleTestCases: data.example_test_cases || [],
+            specialTestCases: data.special_test_cases || [],
+            constraints: data.constraints || [],
+            hints: data.hints || [],
+            starterTemplates: data.starter_templates || {
+              javascript: '',
+              typescript: '',
+              python: '',
+              java: '',
+              cpp: '',
+            },
+            status: 'UNSOLVED',
+          };
+          return { problem, userProgress: null };
+        }
+      } catch {
+        // fallback
+      }
+    }
+
+    throw new Error(`Problem '${slug}' not found or unreachable`);
   },
 
   async runTests(slug: string, language: string, code: string): Promise<CodeRunSummary> {
