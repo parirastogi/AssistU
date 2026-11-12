@@ -10,6 +10,9 @@ export const env = {
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   SUPABASE_URL: process.env.SUPABASE_URL || '',
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+  JUDGE0_API_URL: process.env.JUDGE0_API_URL || 'https://ce.judge0.com',
+  JUDGE0_API_KEY: process.env.JUDGE0_API_KEY || '',
+  JUDGE0_API_HOST: process.env.JUDGE0_API_HOST || '',
 };
 
 export function validateEnv() {

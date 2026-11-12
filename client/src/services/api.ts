@@ -8,7 +8,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 60000, // 1 minute (60 seconds)
 });
 
 // Request interceptor to automatically inject Supabase JWT or local auth token
