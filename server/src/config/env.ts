@@ -10,9 +10,13 @@ export const env = {
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   SUPABASE_URL: process.env.SUPABASE_URL || '',
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-  JUDGE0_API_URL: process.env.JUDGE0_API_URL || 'https://ce.judge0.com',
+
+  // Judge0 Secure Sandbox Configuration
+  JUDGE0_API_URL: process.env.JUDGE0_API_URL || 'http://localhost:2358',
   JUDGE0_API_KEY: process.env.JUDGE0_API_KEY || '',
   JUDGE0_API_HOST: process.env.JUDGE0_API_HOST || '',
+  JUDGE0_AUTH_TOKEN: process.env.JUDGE0_AUTH_TOKEN || '',
+  USE_JUDGE0: process.env.USE_JUDGE0 !== 'false',
 };
 
 export function validateEnv() {
@@ -27,5 +31,13 @@ export function validateEnv() {
   if (missing.length > 0) {
     console.warn(`\n⚠️  [CONFIG WARNING] Missing or default Supabase configuration: ${missing.join(', ')}`);
     console.warn('   Please provide valid Supabase credentials in server/.env for authenticated database operations.\n');
+  }
+
+  // Judge0 configuration notice
+  if (env.USE_JUDGE0) {
+    const isRapidApi = Boolean(env.JUDGE0_API_HOST || env.JUDGE0_API_URL.includes('rapidapi'));
+    console.log(`🔒 [Judge0] Sandbox execution is ENABLED (Endpoint: ${env.JUDGE0_API_URL}${isRapidApi ? ' via RapidAPI' : ' [Self-Hosted / Local]'})`);
+  } else {
+    console.log(`⚠️  [Judge0] USE_JUDGE0=false: Sandbox execution will use fallback local runner.`);
   }
 }

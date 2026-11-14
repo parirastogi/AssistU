@@ -142,9 +142,9 @@ export class CollegeAssessmentService {
   }
 
   /**
-   * Submit student assessment and evaluate all sections
+   * Submit student assessment and evaluate all sections (supports Judge0 secure execution)
    */
-  static submitAssessment(input: SubmitAssessmentInput): AssessmentSubmission {
+  static async submitAssessment(input: SubmitAssessmentInput): Promise<AssessmentSubmission> {
     const assessment = this.getAssessmentByTestCode(input.testCode);
     if (!assessment) {
       throw new Error(`Assessment with code "${input.testCode}" not found.`);
@@ -179,7 +179,7 @@ export class CollegeAssessmentService {
         const codingData = question.codingData;
 
         if (codingData && codingData.testCases && codingData.testCases.length > 0) {
-          const runSummary = CodeExecutionService.execute(
+          const runSummary = await CodeExecutionService.execute(
             code,
             lang,
             codingData.functionName,

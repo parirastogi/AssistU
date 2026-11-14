@@ -6,8 +6,6 @@ node_modules/
 # Production builds
 dist/
 build/
-*.tsbuildinfo
-.eslintcache
 
 # Environment files
 .env
@@ -27,5 +25,7 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
-*.zip
-WhatsApp Image *.jpeg
+
+# Backup folders
+files/
+files-2/

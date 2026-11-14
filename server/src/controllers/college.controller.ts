@@ -299,7 +299,7 @@ export class CollegeController {
       const visibleTestCases = question.codingData.testCases.filter((tc) => !tc.isHidden);
       const testCasesToRun = visibleTestCases.length > 0 ? visibleTestCases : question.codingData.testCases.slice(0, 3);
 
-      const summary = CodeExecutionService.execute(
+      const summary = await CodeExecutionService.execute(
         code,
         language || 'javascript',
         functionName || question.codingData.functionName,
@@ -344,7 +344,7 @@ export class CollegeController {
       const resolvedStudentName = studentName || req.user?.profile?.name || req.user?.email?.split('@')[0] || 'Candidate';
       const resolvedStudentEmail = studentEmail || req.user?.email || 'candidate@college.edu';
 
-      const submission = CollegeAssessmentService.submitAssessment({
+      const submission = await CollegeAssessmentService.submitAssessment({
         testCode,
         studentId: resolvedStudentId,
         studentName: resolvedStudentName,

@@ -1,9 +1,11 @@
 import vm from 'vm';
-import { exec, execSync } from 'child_process';
+import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { env } from '../config/env';
 import { TestCase } from '../types/assessment.types';
+import { Judge0Service } from './judge0.service';
 
 export interface TestCaseExecutionResult {
   testCaseId: string;
@@ -12,6 +14,9 @@ export interface TestCaseExecutionResult {
   expectedOutput: string;
   isHidden: boolean;
   executionTimeMs: number;
+  memoryKb?: number;
+  statusId?: number;
+  statusDescription?: string;
   error?: string;
   explanation?: string;
 }
@@ -22,6 +27,7 @@ export interface CodeRunSummary {
   totalCount: number;
   results: TestCaseExecutionResult[];
   logs?: string[];
+  executionEngine?: 'judge0' | 'local_sandbox';
 }
 
 export class CodeExecutionService {
@@ -171,7 +177,7 @@ ${code}
     const logs: string[] = [];
     let passedCount = 0;
 
-    // Build batch runner script in Python
+    // Build batch runner script in Python with safe base64 encoding to prevent control-character escape errors
     const testCasesJson = JSON.stringify(
       testCases.map((tc) => ({
         id: tc.id,
@@ -179,22 +185,29 @@ ${code}
         expected: tc.expectedOutput,
       }))
     );
+    const b64TestCases = Buffer.from(testCasesJson, 'utf8').toString('base64');
 
     const pythonScript = `
 import json
 import sys
 import math
+import base64
 from typing import *
 
 ${code}
 
-test_cases = json.loads('''${testCasesJson}''')
+raw_tc_json = base64.b64decode("${b64TestCases}").decode('utf-8')
+test_cases = json.loads(raw_tc_json, strict=False)
 results = []
 
 for tc in test_cases:
     try:
-        # evaluate input arguments
-        args = eval(f"[{tc['input']}]")
+        raw_inp = tc['input'].strip()
+        try:
+            args = eval(f"[{raw_inp}]")
+        except Exception:
+            args = [raw_inp]
+
         if 'Solution' in globals():
             sol = Solution()
             method = getattr(sol, '${functionName}', None)
@@ -223,10 +236,30 @@ print("__TEST_RESULTS__" + json.dumps(results))
       const start = process.hrtime.bigint();
 
       let stdout = '';
-      try {
-        stdout = execSync(`python "${tmpFile}"`, { timeout: 4000, encoding: 'utf8', maxBuffer: 1024 * 1024 });
-      } catch (execErr: any) {
-        const errorMsg = execErr.stderr || execErr.message || 'Python execution failed';
+      const candidates = process.platform === 'win32'
+        ? ['python', 'python3']
+        : ['/usr/bin/python3', '/usr/local/bin/python3', 'python3', 'python'];
+
+      let executed = false;
+      let lastErr: any = null;
+
+      for (const cmd of candidates) {
+        try {
+          stdout = execSync(`${cmd} "${tmpFile}"`, { timeout: 4000, encoding: 'utf8', maxBuffer: 1024 * 1024 });
+          executed = true;
+          break;
+        } catch (e: any) {
+          lastErr = e;
+          if (e.stdout && e.stdout.includes('__TEST_RESULTS__')) {
+            stdout = e.stdout;
+            executed = true;
+            break;
+          }
+        }
+      }
+
+      if (!executed) {
+        const errorMsg = lastErr?.stderr || lastErr?.message || 'Python execution failed';
         return this.generateErrorSummary(testCases, errorMsg);
       }
 
@@ -609,9 +642,9 @@ public class Main {
   }
 
   /**
-   * Universal router for JavaScript, Python, C++, and Java
+   * Local sandbox execution engine (Node VM for JS, local child processes for Python, C++, Java)
    */
-  static execute(
+  static executeLocal(
     code: string,
     language: string = 'javascript',
     functionName: string,
@@ -619,19 +652,41 @@ public class Main {
   ): CodeRunSummary {
     const lang = language.toLowerCase();
 
+    let summary: CodeRunSummary;
     if (lang === 'python' || lang === 'py' || lang === 'python3') {
-      return this.runPython(code, functionName, testCases);
+      summary = this.runPython(code, functionName, testCases);
+    } else if (lang === 'cpp' || lang === 'c++' || lang === 'cplusplus') {
+      summary = this.runCpp(code, functionName, testCases);
+    } else if (lang === 'java') {
+      summary = this.runJava(code, functionName, testCases);
+    } else {
+      summary = this.runJavaScript(code, functionName, testCases);
     }
 
-    if (lang === 'cpp' || lang === 'c++' || lang === 'cplusplus') {
-      return this.runCpp(code, functionName, testCases);
+    summary.executionEngine = 'local_sandbox';
+    return summary;
+  }
+
+  /**
+   * Universal Execution Router:
+   * 1. Uses Judge0 containerized sandbox when enabled.
+   * 2. Seamlessly falls back to local sandbox engine if Judge0 is unreachable or disabled.
+   */
+  static async execute(
+    code: string,
+    language: string = 'javascript',
+    functionName: string,
+    testCases: TestCase[]
+  ): Promise<CodeRunSummary> {
+    if (env.USE_JUDGE0) {
+      try {
+        const summary = await Judge0Service.executeTestCases(code, language, functionName, testCases);
+        return summary;
+      } catch (judgeErr: any) {
+        console.warn(`⚠️  [Judge0 Fallback] ${judgeErr.message}. Executing via local sandbox.`);
+      }
     }
 
-    if (lang === 'java') {
-      return this.runJava(code, functionName, testCases);
-    }
-
-    // Default: JavaScript / Node.js
-    return this.runJavaScript(code, functionName, testCases);
+    return this.executeLocal(code, language, functionName, testCases);
   }
 }
