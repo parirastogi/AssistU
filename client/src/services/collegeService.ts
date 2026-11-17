@@ -231,7 +231,7 @@ export const collegeService = {
             }
           }
 
-          const mapped = rows.map((r) => ({
+          const mapped = rows.map((r: any) => ({
             ...mapAssessmentFromRow(r),
             submissionCount: subCounts[r.id] || 0,
           }));
@@ -239,7 +239,7 @@ export const collegeService = {
           // Merge any purely local drafts
           const locals = this.getLocalAssessments();
           for (const loc of locals) {
-            if (!mapped.some((m) => m.id === loc.id || m.testCode === loc.testCode)) {
+            if (!mapped.some((m: any) => m.id === loc.id || m.testCode === loc.testCode)) {
               mapped.push({ ...loc, submissionCount: 0 });
             }
           }
@@ -583,7 +583,7 @@ export const collegeService = {
             .eq('assessment_id', assessmentId)
             .order('submitted_at', { ascending: false });
 
-          const submissions = (subsData || []).map((row) => ({
+          const submissions = (subsData || []).map((row: any) => ({
             ...mapSubmissionFromRow(row),
             assessmentTitle: assessment.title,
           }));
