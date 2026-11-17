@@ -1,3 +1,4 @@
+import { getVerdict } from '../../lib/verdict';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
@@ -266,6 +267,11 @@ export const TakeAssessmentPage: React.FC = () => {
         q.codingData.functionName
       );
       setRunResults(res);
+      // Like LeetCode: open the first test case that failed
+      const failIdx = q.codingData.testCases.findIndex((tc) =>
+        res.results?.some((r: any) => r.testCaseId === tc.id && !r.passed)
+      );
+      setActiveTestCaseTab(failIdx >= 0 ? failIdx : 0);
     } catch (err: any) {
       setRunResults({
         allPassed: false,
@@ -639,15 +645,42 @@ export const TakeAssessmentPage: React.FC = () => {
                 {/* 12-13 Testcases & Execution Console Bottom Tray */}
                 <div className="h-60 bg-[#111827] border-t border-[#1E293B] flex flex-col shrink-0">
                   <div className="px-4 py-2 border-b border-[#1E293B] flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-300">
-                      Test Cases ({currentQuestion.codingData.testCases.length} Comprehensive Cases)
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-300">
+                        Test Cases ({currentQuestion.codingData.testCases.length} Comprehensive Cases)
+                      </span>
+                      {runResults?.executionEngine && (
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono border ${
+                          runResults.executionEngine === 'judge0'
+                            ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
+                            : 'bg-indigo-950/40 text-indigo-300 border-indigo-800/60'
+                        }`}>
+                          ⚡ {runResults.executionEngine === 'judge0' ? 'Judge0 Sandbox' : 'Local Sandbox'}
+                        </span>
+                      )}
+                    </div>
                     {runResults && (
                       <span className={`font-bold ${runResults.allPassed ? 'text-emerald-400' : 'text-amber-400'}`}>
                         {runResults.passedCount} / {runResults.totalCount} Passed
                       </span>
                     )}
                   </div>
+
+                  {/* Verdict banner: Accepted / Compile Error / Runtime Error / TLE / Wrong Answer */}
+                  {(() => {
+                    const v = getVerdict(runResults?.results);
+                    if (!v) return null;
+                    return (
+                      <div className={`px-4 py-2 border-b border-[#1E293B] ${v.ok ? 'bg-emerald-950/30' : 'bg-rose-950/30'}`}>
+                        <div className={`text-sm font-bold ${v.ok ? 'text-emerald-400' : 'text-rose-400'}`}>{v.text}</div>
+                        <div className="text-[11px] text-slate-300">
+                          {v.firstFail?.status === 'compile' ? '' : `${v.passedCount} / ${v.total} test cases passed. `}
+                          {v.hint}
+                          {v.firstFail?.isHidden ? ' This happened on a hidden test case.' : ''}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Testcase Tabs (Case 1 .. Case 13) */}
                   <div className="px-4 py-1.5 flex items-center gap-1.5 border-b border-[#1E293B] overflow-x-auto shrink-0 bg-[#0E1526]">
@@ -689,25 +722,27 @@ export const TakeAssessmentPage: React.FC = () => {
                             <span>{activeTc.isHidden ? 'Hidden Evaluation Case' : 'Visible Test Case'}</span>
                           </div>
                           <div className="p-2 rounded bg-slate-900 border border-slate-800 text-cyan-300">
-                            {activeTc.input}
+                            {activeTc.isHidden ? '(hidden test case)' : activeTc.input}
                           </div>
 
                           <div className="text-[11px] text-slate-400">Expected Output:</div>
                           <div className="p-2 rounded bg-slate-900 border border-slate-800 text-emerald-300">
-                            {activeTc.expectedOutput}
+                            {activeTc.isHidden ? '(hidden test case)' : activeTc.expectedOutput}
                           </div>
 
                           {res && (
                             <>
-                              <div className="text-[11px] text-slate-400">Your Output:</div>
+                              <div className="text-[11px] text-slate-400">
+                                {({ compile: 'Compile Error:', error: 'Runtime Error:', tle: 'Result:', ole: 'Output Limit Exceeded:' } as Record<string, string>)[getVerdict([res])?.firstFail?.status ?? ''] ?? 'Your Output:'}
+                              </div>
                               <div
-                                className={`p-2 rounded border ${
+                                className={`p-2 rounded border whitespace-pre-wrap break-words ${
                                   res.passed
                                     ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300'
                                     : 'bg-rose-950/30 border-rose-500/40 text-rose-300'
                                 }`}
                               >
-                                {res.actualOutput}
+                                {activeTc.isHidden && getVerdict([res])?.firstFail?.status === 'wrong' ? 'Wrong Answer (details hidden)' : res.actualOutput}
                               </div>
                             </>
                           )}

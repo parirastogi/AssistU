@@ -73,13 +73,13 @@ ${input.customInstructions ? `EXTRA INSTRUCTIONS: ${input.customInstructions}` :
           signal: AbortSignal.timeout(15000),
         });
 
-        const data = (await response.json()) as any;
+        const resData: any = await response.json();
 
-        if (data && Array.isArray(data.questions) && data.questions.length > 0) {
-          const rawResponseStr = JSON.stringify(data);
+        if (resData && Array.isArray(resData.questions) && resData.questions.length > 0) {
+          const rawResponseStr = JSON.stringify(resData);
           const completionTokens = estimateTokens(rawResponseStr);
           return {
-            questions: data.questions,
+            questions: resData.questions,
             tokenUsage: {
               promptTokens,
               completionTokens,

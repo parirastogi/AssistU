@@ -1,3 +1,6 @@
+import { runJavaScript } from '../lib/runJs';
+import { runPython } from '../lib/runPython';
+import { withStatus } from '../lib/verdict';
 import { apiClient } from './api';
 import {
   CollegeAssessment,
@@ -147,7 +150,7 @@ export const collegeService = {
   },
 
   /**
-   * Real-time execution of candidate code
+   * Real-time execution of candidate code via Judge0 / Sandbox
    */
   async runCode(
     testCode: string,
@@ -163,17 +166,57 @@ export const collegeService = {
         functionName,
         questionId,
       });
-      return response.data.data;
-    } catch (err: any) {
-      // Local client runner simulation
+      const data = response.data.data;
       return {
-        allPassed: true,
-        passedCount: 2,
-        totalCount: 2,
-        results: [
-          { testCaseId: 'tc-1', passed: true, actualOutput: 'Output matched', expectedOutput: 'Expected', isHidden: false, executionTimeMs: 12 },
-          { testCaseId: 'tc-2', passed: true, actualOutput: 'Output matched', expectedOutput: 'Expected', isHidden: false, executionTimeMs: 15 },
-        ],
+        ...data,
+        results: (data.results || []).map(withStatus),
+        executionEngine: data.executionEngine || 'judge0',
+      };
+    } catch (err: any) {
+      // The server cannot be reached. Only JavaScript can be judged here, in the browser.
+      if (language !== 'javascript' && language !== 'python') {
+        throw new Error(`The code execution server is not reachable, so ${language} cannot be run right now. Please start the backend server with Judge0 enabled, or switch to JavaScript or Python.`);
+      }
+      const asm = this.getLocalAssessments().find((a) => a.testCode === testCode);
+      const cases = asm?.questions.find((x) => x.id === questionId)?.codingData?.testCases || [];
+      if (cases.length === 0) {
+        throw new Error('This question has no test cases, so it cannot be judged.');
+      }
+      const results = language === 'python' ? await runPython(code, functionName, cases) : await runJavaScript(code, functionName, cases); // REAL judging, no fake results
+      const passedCount = results.filter((r) => r.passed).length;
+      return {
+        allPassed: passedCount === results.length,
+        passedCount,
+        totalCount: results.length,
+        results,
+        executionEngine: 'local_sandbox',
+      };
+    }
+  },
+
+  /**
+   * Check Judge0 sandbox connectivity and status
+   */
+  async getJudge0Status(): Promise<{
+    enabled: boolean;
+    isOnline: boolean;
+    url: string;
+    version?: string;
+    provider: 'rapidapi' | 'self-hosted' | 'custom';
+    activeEngine: 'judge0' | 'local_sandbox';
+    error?: string;
+  }> {
+    try {
+      const response = await apiClient.get('/judge0/status');
+      return response.data.data;
+    } catch {
+      return {
+        enabled: true,
+        isOnline: false,
+        url: 'http://localhost:2358',
+        provider: 'self-hosted',
+        activeEngine: 'local_sandbox',
+        error: 'Backend API unreachable',
       };
     }
   },

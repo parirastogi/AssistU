@@ -1,31 +1,14 @@
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
 
-const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').trim();
-export const API_BASE_URL = rawBaseUrl.endsWith('/api')
-  ? rawBaseUrl
-  : `${rawBaseUrl.replace(/\/+$/, '')}/api`;
-
-if (typeof window !== 'undefined') {
-  if (
-    window.location.hostname !== 'localhost' &&
-    window.location.hostname !== '127.0.0.1' &&
-    API_BASE_URL.includes('localhost')
-  ) {
-    console.warn(
-      `⚠️ [AssistU] Frontend is hosted at '${window.location.origin}', but API_BASE_URL is pointing to '${API_BASE_URL}'. ` +
-      `External devices cannot reach your PC's localhost:5000. ` +
-      `Configure VITE_API_BASE_URL in your hosting provider (e.g. Vercel) to your deployed backend URL.`
-    );
-  }
-}
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 60000, // 1 minute (60 seconds)
+  timeout: 10000,
 });
 
 // Request interceptor to automatically inject Supabase JWT or local auth token
