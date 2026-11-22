@@ -59,7 +59,15 @@ export const DashboardPage: React.FC = () => {
     }
   }, [user]);
 
-  const handleCardClick = (title: string, desc?: string) => {
+  const handleCardClick = (id: string, title: string, desc?: string) => {
+    if (id === 'coding-practice') {
+      navigate('/practice');
+      return;
+    }
+    if (id === 'prompt-assessment') {
+      navigate('/dsa');
+      return;
+    }
     setModalData({
       isOpen: true,
       title,
@@ -393,7 +401,7 @@ export const DashboardPage: React.FC = () => {
             return (
               <Card
                 key={feature.id}
-                onClick={() => handleCardClick(feature.title, feature.description)}
+                onClick={() => handleCardClick(feature.id, feature.title, feature.description)}
                 className="group cursor-pointer bg-[#111827] border-[#1E293B] hover:border-indigo-500/50 hover:bg-[#131D33] transition-all duration-200 flex flex-col justify-between"
               >
                 <CardHeader className="space-y-3 pb-3">
@@ -422,8 +430,16 @@ export const DashboardPage: React.FC = () => {
                   </CardDescription>
 
                   <div className="pt-2 flex items-center justify-between border-t border-[#1E293B]">
-                    <span className="text-[11px] font-medium text-slate-500 group-hover:text-indigo-400 transition-colors">
-                      Coming in next phase
+                    <span className={`text-[11px] font-medium transition-colors ${
+                      feature.id === 'coding-practice' || feature.id === 'prompt-assessment'
+                        ? 'text-cyan-400 font-semibold group-hover:text-cyan-300'
+                        : 'text-slate-500 group-hover:text-indigo-400'
+                    }`}>
+                      {feature.id === 'coding-practice'
+                        ? '42 Problems Available'
+                        : feature.id === 'prompt-assessment'
+                        ? 'Active Assessment'
+                        : 'Coming in next phase'}
                     </span>
                     <ArrowRight className="w-4 h-4 text-slate-600 group-hover:text-white group-hover:translate-x-1 transition-all" />
                   </div>
