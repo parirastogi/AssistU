@@ -3,6 +3,9 @@ import authRoutes from './auth.routes';
 import userRoutes from './user.routes';
 import collegeRoutes from './college.routes';
 import judge0Routes from './judge0.routes';
+import dsaRoutes from './dsa.routes';
+import practiceRoutes from './practice.routes';
+import codeRoutes from './code.routes';
 
 const router = Router();
 
@@ -13,7 +16,7 @@ router.get('/health', (_req, res) => {
     timestamp: new Date().toISOString(),
     service: 'AssistU API',
     version: '1.0.0',
-    phase: 'College Assessment Feature Active',
+    phase: 'DSA Prompting Round + Coding Practice Active',
   });
 });
 
@@ -22,5 +25,8 @@ router.use('/auth', authRoutes);
 router.use('/user', userRoutes);
 router.use('/college', collegeRoutes);
 router.use('/judge0', judge0Routes);
+router.use('/dsa', dsaRoutes);
+router.use('/practice', practiceRoutes);
+router.use('/code', codeRoutes);
 
 export default router;
