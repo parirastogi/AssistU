@@ -42,7 +42,59 @@ export interface Judge0HealthStatus {
   error?: string;
 }
 
+export type ExecutionVerdict =
+  | 'ACCEPTED'
+  | 'WRONG_ANSWER'
+  | 'COMPILATION_ERROR'
+  | 'RUNTIME_ERROR'
+  | 'TIME_LIMIT_EXCEEDED'
+  | 'MEMORY_LIMIT_EXCEEDED'
+  | 'INTERNAL_ERROR';
+
+export interface Judge0ExecutionResult {
+  stdout?: string | null;
+  stderr?: string | null;
+  compile_output?: string | null;
+  message?: string | null;
+  time?: string | null;
+  memory?: number | null;
+  status: {
+    id: number;
+    description: string;
+  };
+}
+
 export class Judge0Service {
+  /**
+   * Execute source code via Judge0 and return decoded result
+   */
+  static async execute(params: {
+    source_code: string;
+    language: string;
+    stdin?: string;
+    expected_output?: string;
+    cpu_time_limit?: number;
+    memory_limit?: number;
+  }): Promise<Judge0ExecutionResult> {
+    const langId = this.getLanguageId(params.language);
+    const res = await this.submitToJudge0({
+      sourceCode: params.source_code,
+      languageId: langId,
+      stdin: params.stdin,
+      expectedOutput: params.expected_output,
+      cpuTimeLimit: params.cpu_time_limit,
+      memoryLimit: params.memory_limit,
+    });
+    return {
+      stdout: this.decodeBase64(res.stdout),
+      stderr: this.decodeBase64(res.stderr),
+      compile_output: this.decodeBase64(res.compile_output),
+      message: this.decodeBase64(res.message),
+      time: res.time,
+      memory: res.memory,
+      status: res.status,
+    };
+  }
   /**
    * Safe Base64 Encoding
    */

@@ -109,27 +109,29 @@ export class CollegeAssessmentService {
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(adminUser.id)
       );
 
-      supabaseAdmin
-        .from('college_assessments')
-        .insert({
-          id: assessment.id,
-          test_code: assessment.testCode,
-          title: assessment.title,
-          description: assessment.description,
-          created_by: isUuid ? adminUser.id : null,
-          created_by_name: assessment.createdByName,
-          duration_minutes: assessment.durationMinutes,
-          passing_percentage: assessment.passingPercentage,
-          creation_mode: assessment.creationMode,
-          included_modules: assessment.includedModules,
-          token_usage: assessment.tokenUsage || null,
-          max_switches: assessment.maxSwitches,
-          require_fullscreen: assessment.requireFullscreen,
-          is_active: assessment.isActive,
-          questions: assessment.questions,
-          created_at: assessment.createdAt,
-          updated_at: assessment.updatedAt,
-        })
+      Promise.resolve(
+        supabaseAdmin
+          .from('college_assessments')
+          .insert({
+            id: assessment.id,
+            test_code: assessment.testCode,
+            title: assessment.title,
+            description: assessment.description,
+            created_by: isUuid ? adminUser.id : null,
+            created_by_name: assessment.createdByName,
+            duration_minutes: assessment.durationMinutes,
+            passing_percentage: assessment.passingPercentage,
+            creation_mode: assessment.creationMode,
+            included_modules: assessment.includedModules,
+            token_usage: assessment.tokenUsage || null,
+            max_switches: assessment.maxSwitches,
+            require_fullscreen: assessment.requireFullscreen,
+            is_active: assessment.isActive,
+            questions: assessment.questions,
+            created_at: assessment.createdAt,
+            updated_at: assessment.updatedAt,
+          })
+      )
         .then(({ error }: any) => {
           if (error) {
             console.warn('Backend Supabase sync warning:', error.message);

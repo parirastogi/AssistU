@@ -1,5 +1,5 @@
 -- ==============================================================================
--- AssistU: Complete Database Schema for Phase 1 & College Assessment Hub
+-- AssistU: Database Schema for Phase 1
 -- ==============================================================================
 
 -- 1. Create Role Enum
@@ -19,18 +19,19 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 3. Enable Row Level Security (RLS) on Profiles
+-- 3. Enable Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
--- 4. Profiles RLS Policies
-DROP POLICY IF EXISTS "Public profiles read" ON public.profiles;
+-- 4. RLS Policies
+-- Allow users to view their own profile
 DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
 CREATE POLICY "Users can view own profile"
   ON public.profiles
   FOR SELECT
-  TO authenticated, anon
-  USING (true);
+  TO authenticated
+  USING (auth.uid() = id);
 
+-- Allow users to update their own profile
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile"
   ON public.profiles
@@ -39,13 +40,7 @@ CREATE POLICY "Users can update own profile"
   USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id);
 
-DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
-CREATE POLICY "Users can insert own profile"
-  ON public.profiles
-  FOR INSERT
-  TO authenticated, anon
-  WITH CHECK (true);
-
+-- Allow service role full access (bypasses RLS by default, but explicit policy for clarity)
 DROP POLICY IF EXISTS "Service role full access" ON public.profiles;
 CREATE POLICY "Service role full access"
   ON public.profiles
@@ -54,6 +49,19 @@ CREATE POLICY "Service role full access"
   USING (true)
   WITH CHECK (true);
 
+-- Allow admins to view all profiles
+DROP POLICY IF EXISTS "Admins can view all profiles" ON public.profiles;
+CREATE POLICY "Admins can view all profiles"
+  ON public.profiles
+  FOR SELECT
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'ADMIN'
+    )
+  );
+
 -- 5. Trigger Function to automatically populate public.profiles on auth.users signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
@@ -61,12 +69,13 @@ DECLARE
   default_role public.user_role;
   user_name TEXT;
 BEGIN
+  -- Extract name or fall back to email username
   user_name := COALESCE(
     NEW.raw_user_meta_data->>'name',
-    split_part(NEW.email, '@', 1),
-    'User'
+    split_part(NEW.email, '@', 1)
   );
 
+  -- Extract role or default to STUDENT
   IF (NEW.raw_user_meta_data->>'role') = 'ADMIN' THEN
     default_role := 'ADMIN';
   ELSE
@@ -77,7 +86,7 @@ BEGIN
   VALUES (
     NEW.id,
     user_name,
-    COALESCE(NEW.email, ''),
+    NEW.email,
     default_role,
     timezone('utc'::text, now()),
     timezone('utc'::text, now())
@@ -89,9 +98,6 @@ BEGIN
     updated_at = timezone('utc'::text, now());
 
   RETURN NEW;
-EXCEPTION
-  WHEN OTHERS THEN
-    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
@@ -101,74 +107,41 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- Backfill any existing auth.users into public.profiles
-INSERT INTO public.profiles (id, name, email, role, created_at, updated_at)
-SELECT
-  u.id,
-  COALESCE(u.raw_user_meta_data->>'name', split_part(u.email, '@', 1), 'User'),
-  COALESCE(u.email, ''),
-  CASE WHEN (u.raw_user_meta_data->>'role') = 'ADMIN' THEN 'ADMIN'::public.user_role ELSE 'STUDENT'::public.user_role END,
-  COALESCE(u.created_at, timezone('utc'::text, now())),
-  timezone('utc'::text, now())
-FROM auth.users u
-ON CONFLICT (id) DO UPDATE
-SET
-  name = EXCLUDED.name,
-  updated_at = timezone('utc'::text, now());
-
--- Helper indexes on profiles
+-- 6. Helper index for email searches
 CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);
 CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
 
 -- ==============================================================================
--- 6. College Assessment Feature Schema
+-- College Assessment Feature Schema
 -- ==============================================================================
 
--- Drop foreign key constraint on college_assessments if previously linked strictly to profiles
-ALTER TABLE IF EXISTS public.college_assessments
-  DROP CONSTRAINT IF EXISTS college_assessments_created_by_fkey;
-
+-- 7. College Assessments Table
 CREATE TABLE IF NOT EXISTS public.college_assessments (
   id TEXT PRIMARY KEY,
   test_code VARCHAR(16) NOT NULL UNIQUE,
   title TEXT NOT NULL,
   description TEXT DEFAULT '',
-  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-  created_by_name TEXT NOT NULL DEFAULT 'College Admin',
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_by_name TEXT NOT NULL,
   duration_minutes INT NOT NULL DEFAULT 60,
   passing_percentage INT NOT NULL DEFAULT 60,
   creation_mode TEXT NOT NULL DEFAULT 'MANUAL',
   included_modules TEXT[] NOT NULL DEFAULT ARRAY['coding'],
   token_usage JSONB,
   max_switches INT NOT NULL DEFAULT 3,
-  require_fullscreen BOOLEAN NOT NULL DEFAULT false,
+  require_fullscreen BOOLEAN NOT NULL DEFAULT true,
   is_active BOOLEAN NOT NULL DEFAULT true,
   questions JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- Ensure created_by references auth.users(id) safely
-DO $$ BEGIN
-  ALTER TABLE public.college_assessments
-    ADD CONSTRAINT college_assessments_created_by_fkey
-    FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-EXCEPTION
-  WHEN duplicate_object THEN null;
-END $$;
-
--- ==============================================================================
--- 7. Assessment Submissions Table
--- ==============================================================================
-
-ALTER TABLE IF EXISTS public.assessment_submissions
-  DROP CONSTRAINT IF EXISTS assessment_submissions_student_id_fkey;
-
+-- 8. Assessment Submissions Table
 CREATE TABLE IF NOT EXISTS public.assessment_submissions (
   id TEXT PRIMARY KEY,
   assessment_id TEXT NOT NULL REFERENCES public.college_assessments(id) ON DELETE CASCADE,
   test_code VARCHAR(16) NOT NULL,
-  student_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  student_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   student_name TEXT NOT NULL,
   student_email TEXT NOT NULL,
   total_score INT NOT NULL DEFAULT 0,
@@ -184,83 +157,45 @@ CREATE TABLE IF NOT EXISTS public.assessment_submissions (
   time_spent_seconds INT NOT NULL DEFAULT 0
 );
 
-DO $$ BEGIN
-  ALTER TABLE public.assessment_submissions
-    ADD CONSTRAINT assessment_submissions_student_id_fkey
-    FOREIGN KEY (student_id) REFERENCES auth.users(id) ON DELETE SET NULL;
-EXCEPTION
-  WHEN duplicate_object THEN null;
-END $$;
-
--- Indexes for lightning fast queries
+-- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_assessments_test_code ON public.college_assessments(test_code);
 CREATE INDEX IF NOT EXISTS idx_assessments_created_by ON public.college_assessments(created_by);
-CREATE INDEX IF NOT EXISTS idx_assessments_created_at ON public.college_assessments(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_submissions_assessment_id ON public.assessment_submissions(assessment_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_student_id ON public.assessment_submissions(student_id);
-CREATE INDEX IF NOT EXISTS idx_submissions_submitted_at ON public.assessment_submissions(submitted_at DESC);
 
--- ==============================================================================
--- 8. Row Level Security (RLS) Policies
--- ==============================================================================
-
+-- RLS
 ALTER TABLE public.college_assessments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assessment_submissions ENABLE ROW LEVEL SECURITY;
 
--- 8a. college_assessments policies
-DROP POLICY IF EXISTS "Anyone can view active assessments by code" ON public.college_assessments;
-DROP POLICY IF EXISTS "Public assessments select" ON public.college_assessments;
-CREATE POLICY "Public assessments select"
+CREATE POLICY "Anyone can view active assessments by code"
   ON public.college_assessments
   FOR SELECT
   TO authenticated, anon
-  USING (is_active = true OR auth.uid() = created_by OR created_by IS NULL);
+  USING (is_active = true);
 
-DROP POLICY IF EXISTS "Admins can manage own assessments" ON public.college_assessments;
-DROP POLICY IF EXISTS "Authenticated users can create assessments" ON public.college_assessments;
-DROP POLICY IF EXISTS "Anyone can create assessments" ON public.college_assessments;
-CREATE POLICY "Anyone can create assessments"
+CREATE POLICY "Admins can manage own assessments"
   ON public.college_assessments
-  FOR INSERT
-  TO authenticated, anon
-  WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Admins and creators can update assessments" ON public.college_assessments;
-CREATE POLICY "Admins and creators can update assessments"
-  ON public.college_assessments
-  FOR UPDATE
-  TO authenticated, anon
-  USING (auth.uid() = created_by OR created_by IS NULL OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'ADMIN'))
-  WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Admins and creators can delete assessments" ON public.college_assessments;
-CREATE POLICY "Admins and creators can delete assessments"
-  ON public.college_assessments
-  FOR DELETE
+  FOR ALL
   TO authenticated
-  USING (auth.uid() = created_by OR created_by IS NULL OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'ADMIN'));
+  USING (auth.uid() = created_by OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'ADMIN'));
 
--- 8b. assessment_submissions policies
-DROP POLICY IF EXISTS "Anyone can create submissions" ON public.assessment_submissions;
+CREATE POLICY "Students can view own submissions"
+  ON public.assessment_submissions
+  FOR SELECT
+  TO authenticated
+  USING (auth.uid() = student_id);
+
 CREATE POLICY "Anyone can create submissions"
   ON public.assessment_submissions
   FOR INSERT
   TO authenticated, anon
   WITH CHECK (true);
 
-DROP POLICY IF EXISTS "Students can view own submissions" ON public.assessment_submissions;
-DROP POLICY IF EXISTS "Admins can view assessment submissions" ON public.assessment_submissions;
-DROP POLICY IF EXISTS "Anyone can view submissions" ON public.assessment_submissions;
-CREATE POLICY "Anyone can view submissions"
+CREATE POLICY "Admins can view assessment submissions"
   ON public.assessment_submissions
   FOR SELECT
-  TO authenticated, anon
-  USING (true);
-
-DROP POLICY IF EXISTS "Admins and students can update submissions" ON public.assessment_submissions;
-CREATE POLICY "Admins and students can update submissions"
-  ON public.assessment_submissions
-  FOR UPDATE
   TO authenticated
-  USING (auth.uid() = student_id OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'ADMIN'))
-  WITH CHECK (true);
+  USING (EXISTS (
+    SELECT 1 FROM public.college_assessments ca
+    WHERE ca.id = assessment_id AND (ca.created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'ADMIN'))
+  ));

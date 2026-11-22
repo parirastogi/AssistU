@@ -110,3 +110,20 @@ export async function authenticateUser(
     });
   }
 }
+
+/**
+ * Optional authentication middleware:
+ * If Authorization header is present, it verifies and attaches user.
+ * If not present, proceeds without failing.
+ */
+export async function optionalAuthenticateUser(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+  return authenticateUser(req, res, next);
+}
