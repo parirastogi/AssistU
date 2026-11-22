@@ -12,44 +12,35 @@ validateEnv();
 const app = express();
 
 // Security and standard middlewares
-app.use(helmet({
-  crossOriginResourcePolicy: false,
-}));
+app.use(helmet());
 
-// Resilient CORS configuration supporting local development and deployed domains (Vercel, Netlify, custom domains)
 const allowedOrigins = [
   env.CLIENT_URL,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
-  'http://localhost:5174',
-  'http://127.0.0.1:5174',
+  'https://assist-u-eight.vercel.app',
 ];
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps or curl)
+      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
       if (!origin) return callback(null, true);
-
       if (
         allowedOrigins.includes(origin) ||
         origin.endsWith('.vercel.app') ||
-        origin.endsWith('.netlify.app') ||
         origin.includes('localhost') ||
-        process.env.NODE_ENV !== 'production'
+        origin.includes('127.0.0.1')
       ) {
-        callback(null, true);
-      } else {
-        // Fallback to allow origin in production deployments
-        callback(null, true);
+        return callback(null, true);
       }
+      return callback(null, true); // Permissive for candidate & admin browsers
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With', 'Origin'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
-app.options('*', cors());
 app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

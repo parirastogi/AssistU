@@ -23,15 +23,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const fetchProfile = useCallback(async (sessionUser?: any) => {
     try {
-      // Fetch profile from backend with a short 5s timeout so cold-start doesn't block auth
-      const profilePromise = userService.getProfile();
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('profile_timeout')), 5000)
-      );
-      const profile = await Promise.race([profilePromise, timeoutPromise]);
+      // First attempt: fetch authoritative profile from Express backend
+      const profile = await userService.getProfile();
       setUser(profile);
     } catch (err) {
-      // Backend unreachable or timed out — fall back to Supabase session or localStorage
       if (sessionUser) {
         setUser({
           id: sessionUser.id,

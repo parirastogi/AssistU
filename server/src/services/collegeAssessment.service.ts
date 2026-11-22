@@ -8,6 +8,7 @@ import {
   ProctoringViolationEvent,
 } from '../types/assessment.types';
 import { CodeExecutionService } from './codeExecution.service';
+import { getSupabaseAdmin } from '../config/supabase';
 
 // In-memory store fallback with mock pre-seeded assessments if needed
 const assessmentsStore = new Map<string, CollegeAssessment>();
@@ -100,6 +101,47 @@ export class CollegeAssessmentService {
     assessmentsStore.set(assessmentId, assessment);
     testCodeIndex.set(testCode, assessmentId);
 
+    // Asynchronously sync to Supabase database
+    try {
+      const supabaseAdmin = getSupabaseAdmin();
+      const isUuid = Boolean(
+        adminUser.id &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(adminUser.id)
+      );
+
+      supabaseAdmin
+        .from('college_assessments')
+        .insert({
+          id: assessment.id,
+          test_code: assessment.testCode,
+          title: assessment.title,
+          description: assessment.description,
+          created_by: isUuid ? adminUser.id : null,
+          created_by_name: assessment.createdByName,
+          duration_minutes: assessment.durationMinutes,
+          passing_percentage: assessment.passingPercentage,
+          creation_mode: assessment.creationMode,
+          included_modules: assessment.includedModules,
+          token_usage: assessment.tokenUsage || null,
+          max_switches: assessment.maxSwitches,
+          require_fullscreen: assessment.requireFullscreen,
+          is_active: assessment.isActive,
+          questions: assessment.questions,
+          created_at: assessment.createdAt,
+          updated_at: assessment.updatedAt,
+        })
+        .then(({ error }: any) => {
+          if (error) {
+            console.warn('Backend Supabase sync warning:', error.message);
+          } else {
+            console.log('Backend assessment synced to Supabase database.');
+          }
+        })
+        .catch((err: any) => console.warn('Supabase sync error:', err.message));
+    } catch {
+      // Supabase unconfigured or offline
+    }
+
     console.log(`✅ Assessment created: "${assessment.title}" (Code: ${testCode}, ID: ${assessmentId})`);
     return assessment;
   }
@@ -142,9 +184,9 @@ export class CollegeAssessmentService {
   }
 
   /**
-   * Submit student assessment and evaluate all sections
+   * Submit student assessment and evaluate all sections (supports Judge0 secure execution)
    */
-  static submitAssessment(input: SubmitAssessmentInput): AssessmentSubmission {
+  static async submitAssessment(input: SubmitAssessmentInput): Promise<AssessmentSubmission> {
     const assessment = this.getAssessmentByTestCode(input.testCode);
     if (!assessment) {
       throw new Error(`Assessment with code "${input.testCode}" not found.`);
@@ -179,7 +221,7 @@ export class CollegeAssessmentService {
         const codingData = question.codingData;
 
         if (codingData && codingData.testCases && codingData.testCases.length > 0) {
-          const runSummary = CodeExecutionService.execute(
+          const runSummary = await CodeExecutionService.execute(
             code,
             lang,
             codingData.functionName,

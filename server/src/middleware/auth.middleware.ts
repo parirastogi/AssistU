@@ -110,19 +110,3 @@ export async function authenticateUser(
     });
   }
 }
-
-/**
- * Optional authentication: attaches user if token is valid, but doesn't block if missing
- */
-export async function optionalAuthenticateUser(
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    next();
-    return;
-  }
-  return authenticateUser(req, res, next);
-}

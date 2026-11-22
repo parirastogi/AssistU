@@ -1,4 +1,5 @@
 import React from 'react';
+import { PracticePage } from '../pages/college/PracticePage';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
@@ -10,10 +11,6 @@ import { AdminAssessmentsPage } from '../pages/college/AdminAssessmentsPage';
 import { CreateAssessmentPage } from '../pages/college/CreateAssessmentPage';
 import { AssessmentResultsPage } from '../pages/college/AssessmentResultsPage';
 import { TakeAssessmentPage } from '../pages/college/TakeAssessmentPage';
-import { DsaLibraryPage } from '../pages/dsa/DsaLibraryPage';
-import { DsaWorkspacePage } from '../pages/dsa/DsaWorkspacePage';
-import { PracticeListPage } from '../pages/practice/PracticeListPage';
-import { ProblemWorkspacePage } from '../pages/practice/ProblemWorkspacePage';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -27,10 +24,7 @@ export const AppRoutes: React.FC = () => {
 
       {/* Public / Student Assessment Link Route (accessible directly via shared link) */}
       <Route path="/test/:testCode" element={<TakeAssessmentPage />} />
-
-      {/* Coding Practice Routes */}
-      <Route path="/practice" element={<PracticeListPage />} />
-      <Route path="/practice/:slug" element={<ProblemWorkspacePage />} />
+      <Route path="/practice/:testCode" element={<PracticePage />} />
 
       {/* Protected Routes wrapped with DashboardLayout */}
       <Route
@@ -42,10 +36,6 @@ export const AppRoutes: React.FC = () => {
       >
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/profile" element={<ProfilePage />} />
-
-        {/* DSA Prompting Round Routes */}
-        <Route path="/dsa" element={<DsaLibraryPage />} />
-        <Route path="/dsa/workspace/:sessionId" element={<DsaWorkspacePage />} />
 
         {/* College Assessment Routes */}
         <Route path="/college/admin" element={<AdminAssessmentsPage />} />

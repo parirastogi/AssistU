@@ -59,15 +59,7 @@ export const DashboardPage: React.FC = () => {
     }
   }, [user]);
 
-  const handleCardClick = (id: string, title: string, desc?: string) => {
-    if (id === 'prompt-assessment') {
-      navigate('/dsa');
-      return;
-    }
-    if (id === 'coding-practice') {
-      navigate('/practice');
-      return;
-    }
+  const handleCardClick = (title: string, desc?: string) => {
     setModalData({
       isOpen: true,
       title,
@@ -114,7 +106,7 @@ export const DashboardPage: React.FC = () => {
       description: 'Targeted algorithm & data structure exercises with progressive reasoning and edge-case validation.',
       icon: Code2,
       accentColor: 'text-[#06B6D4] bg-cyan-500/10 border-cyan-500/20',
-      badge: 'Active • 42 FAANG',
+      badge: 'Algorithms & DSA',
     },
     {
       id: 'revision-assessment',
@@ -154,12 +146,12 @@ export const DashboardPage: React.FC = () => {
     },
     {
       id: 'prompt-assessment',
-      title: 'DSA Prompting Round',
-      tagline: 'Test your algorithm reasoning & communication.',
-      description: 'Communicate your algorithm, edge cases, and Big-O complexity to the AI evaluator to unlock the code editor.',
+      title: 'Prompt Assessment',
+      tagline: 'Test your GenAI prompting skills.',
+      description: 'Evaluate practical generative AI engineering, structured output prompting, and LLM guardrails.',
       icon: Terminal,
       accentColor: 'text-pink-400 bg-pink-500/10 border-pink-500/20',
-      badge: 'Active Now',
+      badge: 'GenAI & Prompts',
     },
   ];
 
@@ -401,7 +393,7 @@ export const DashboardPage: React.FC = () => {
             return (
               <Card
                 key={feature.id}
-                onClick={() => handleCardClick(feature.id, feature.title, feature.description)}
+                onClick={() => handleCardClick(feature.title, feature.description)}
                 className="group cursor-pointer bg-[#111827] border-[#1E293B] hover:border-indigo-500/50 hover:bg-[#131D33] transition-all duration-200 flex flex-col justify-between"
               >
                 <CardHeader className="space-y-3 pb-3">

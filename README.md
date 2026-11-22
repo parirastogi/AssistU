@@ -6,6 +6,7 @@ AssistU is built incrementally following a clean, modular, and scalable monorepo
 
 - **Frontend**: React 18 + Vite + TypeScript + Tailwind CSS + Lucide Icons + React Router
 - **Backend**: Node.js + Express + TypeScript + Zod validation + Helmet + CORS
+- **Code Execution Sandbox**: Judge0 CE (Docker / RapidAPI) with resilient local sandbox fallback
 - **Database & Auth**: Supabase PostgreSQL + Supabase Auth (Email/Password with session persistence)
 
 ---
@@ -70,6 +71,10 @@ AssistU/
 │
 ├── supabase/
 │   └── schema.sql              # Profiles table, RLS policies, and on_auth_user_created trigger
+├── docker-compose.judge0.yml   # Self-hosted Judge0 CE isolated container sandbox
+├── judge0.conf                 # Judge0 configuration parameters and security limits
+├── docs/
+│   └── JUDGE0_SETUP.md         # Judge0 architecture, configuration, and API reference
 └── prd.md                      # Product Requirements Document
 ```
 

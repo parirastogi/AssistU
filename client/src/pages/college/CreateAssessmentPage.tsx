@@ -201,6 +201,95 @@ export const CreateAssessmentPage: React.FC = () => {
     });
   };
 
+  // Populate sample questions for quick testing
+  const handleLoadSampleQuestions = (): Question[] => {
+    const sampleQuestions: Question[] = [
+      {
+        id: `q-coding-${Date.now()}-1`,
+        moduleType: 'coding',
+        title: 'Reverse Words in a String',
+        description: 'Given an input string s, reverse the order of the words. A word is defined as a sequence of non-space characters.',
+        difficulty: 'Medium',
+        marks: 50,
+        orderIndex: 1,
+        codingData: {
+          functionName: 'solve',
+          starterCode: {
+            javascript: `/**\n * @param {string} input\n * @return {string}\n */\nfunction solve(input) {\n  return input.trim().split(/\\s+/).reverse().join(' ');\n}`,
+            python: `class Solution:\n    def solve(self, input: str) -> str:\n        return " ".join(input.strip().split()[::-1])\n`,
+            cpp: `#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string solve(string input) {\n        return input;\n    }\n};\n`,
+            java: `import java.util.*;\n\nclass Solution {\n    public String solve(String input) {\n        return input;\n    }\n}\n`,
+          },
+          testCases: [
+            {
+              id: `tc-${Date.now()}-1`,
+              input: 'the sky is blue',
+              expectedOutput: 'blue is sky the',
+              isHidden: false,
+              explanation: 'Standard word reversal',
+            },
+            {
+              id: `tc-${Date.now()}-2`,
+              input: '  hello world  ',
+              expectedOutput: 'world hello',
+              isHidden: false,
+              explanation: 'Trim leading and trailing whitespace',
+            },
+            {
+              id: `tc-${Date.now()}-3`,
+              input: 'a good   example',
+              expectedOutput: 'example good a',
+              isHidden: true,
+              explanation: 'Multiple spaces compressed',
+            },
+          ],
+        },
+      },
+      {
+        id: `q-aptitude-${Date.now()}-2`,
+        moduleType: 'aptitude',
+        title: 'Speed, Time and Distance Problem',
+        description: 'A train traveling at 60 km/h crosses a 200m long platform in 24 seconds. What is the length of the train?',
+        difficulty: 'Medium',
+        marks: 25,
+        orderIndex: 2,
+        aptitudeData: {
+          options: [
+            { id: 'A', text: '200 meters' },
+            { id: 'B', text: '250 meters' },
+            { id: 'C', text: '300 meters' },
+            { id: 'D', text: '150 meters' },
+          ],
+          correctOption: 'A',
+          explanation: 'Speed = 60 * 5/18 = 50/3 m/s. Distance = (50/3)*24 = 400m. Train length = 400 - 200 = 200 meters.',
+        },
+      },
+      {
+        id: `q-sql-${Date.now()}-3`,
+        moduleType: 'sql',
+        title: 'Find Second Highest Salary',
+        description: 'Write a SQL query to report the second highest salary from the Employee table. If there is no second highest salary, return NULL.',
+        difficulty: 'Medium',
+        marks: 25,
+        orderIndex: 3,
+        sqlData: {
+          schemaSql: 'CREATE TABLE Employee (id INT, salary INT);\nINSERT INTO Employee VALUES (1, 100), (2, 200), (3, 300);',
+          initialQuery: 'SELECT ',
+          expectedQuery: 'SELECT MAX(salary) AS SecondHighestSalary FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee);',
+        },
+      },
+    ];
+
+    setQuestions(sampleQuestions);
+    if (!title.trim()) {
+      setTitle('Campus Technical Assessment - SDE Track');
+    }
+    if (!description.trim()) {
+      setDescription('Standard campus technical evaluation with Coding, Aptitude, and SQL questions.');
+    }
+    return sampleQuestions;
+  };
+
   // Final Assessment Creation
   const handleCreateAssessment = async () => {
     if (activeTab === 'ai') {
@@ -208,27 +297,38 @@ export const CreateAssessmentPage: React.FC = () => {
       return;
     }
 
-    if (!title.trim()) {
-      alert('Please enter an assessment title.');
-      return;
+    let activeQuestions = questions.filter((q) => selectedModules.includes(q.moduleType));
+    let finalTitle = title.trim();
+
+    if (activeQuestions.length === 0) {
+      const confirmSample = window.confirm(
+        'No questions have been configured yet. Would you like to automatically load pre-configured sample questions (Coding with test cases, Aptitude MCQ, SQL) and create the assessment?'
+      );
+      if (confirmSample) {
+        activeQuestions = handleLoadSampleQuestions();
+        if (!finalTitle) {
+          finalTitle = 'Campus Technical Assessment - SDE Track';
+        }
+      } else {
+        return;
+      }
     }
 
-    const filteredQuestions = questions.filter((q) => selectedModules.includes(q.moduleType));
-    if (filteredQuestions.length === 0) {
-      alert('Please add at least one question for the selected sections before creating the assessment.');
+    if (!finalTitle) {
+      alert('Please enter an assessment title.');
       return;
     }
 
     setIsSubmitting(true);
     try {
       const assessment = await collegeService.createAssessment({
-        title,
-        description,
+        title: finalTitle,
+        description: description || 'Technical Assessment',
         durationMinutes,
         passingPercentage,
         creationMode: 'MANUAL',
         includedModules: selectedModules,
-        questions: filteredQuestions,
+        questions: activeQuestions,
         maxSwitches: 3,
         requireFullscreen: false,
       });
@@ -267,7 +367,14 @@ export const CreateAssessmentPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLoadSampleQuestions}
+          >
+            ⚡ Load Sample Questions
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -548,10 +655,17 @@ export const CreateAssessmentPage: React.FC = () => {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={handleLoadSampleQuestions}
+                  >
+                    ⚡ Load Ready Sample Questions
+                  </Button>
                   {selectedModules.includes('coding') && (
                     <Button
                       size="sm"
-                      variant="primary"
+                      variant="outline"
                       leftIcon={<Plus className="w-4 h-4" />}
                       onClick={() => handleAddQuestion('coding')}
                     >

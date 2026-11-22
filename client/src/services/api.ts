@@ -1,31 +1,19 @@
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
 
-const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').trim();
-export const API_BASE_URL = rawBaseUrl.endsWith('/api')
-  ? rawBaseUrl
-  : `${rawBaseUrl.replace(/\/+$/, '')}/api`;
-
-if (typeof window !== 'undefined') {
-  if (
-    window.location.hostname !== 'localhost' &&
-    window.location.hostname !== '127.0.0.1' &&
-    API_BASE_URL.includes('localhost')
-  ) {
-    console.warn(
-      `⚠️ [AssistU] Frontend is hosted at '${window.location.origin}', but API_BASE_URL is pointing to '${API_BASE_URL}'. ` +
-      `External devices cannot reach your PC's localhost:5000. ` +
-      `Configure VITE_API_BASE_URL in your hosting provider (e.g. Vercel) to your deployed backend URL.`
-    );
-  }
+let rawBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+// Automatically normalize API base URL so missing trailing /api from Vercel env works seamlessly
+if (rawBaseUrl && !rawBaseUrl.endsWith('/api') && !rawBaseUrl.endsWith('/api/')) {
+  rawBaseUrl = rawBaseUrl.replace(/\/+$/, '') + '/api';
 }
+const API_BASE_URL = rawBaseUrl;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 60000, // 1 minute (60 seconds)
+  timeout: 8000,
 });
 
 // Request interceptor to automatically inject Supabase JWT or local auth token
