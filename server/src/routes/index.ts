@@ -6,6 +6,7 @@ import judge0Routes from './judge0.routes';
 import dsaRoutes from './dsa.routes';
 import practiceRoutes from './practice.routes';
 import codeRoutes from './code.routes';
+import mockInterviewRoutes from './mockInterview.routes';
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use('/judge0', judge0Routes);
 router.use('/dsa', dsaRoutes);
 router.use('/practice', practiceRoutes);
 router.use('/code', codeRoutes);
+router.use('/mock-interview', mockInterviewRoutes);
 
 export default router;

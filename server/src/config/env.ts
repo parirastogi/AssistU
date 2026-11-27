@@ -17,6 +17,11 @@ export const env = {
   JUDGE0_API_HOST: process.env.JUDGE0_API_HOST || '',
   JUDGE0_AUTH_TOKEN: process.env.JUDGE0_AUTH_TOKEN || '',
   USE_JUDGE0: process.env.USE_JUDGE0 !== 'false',
+
+  // Google Gemini AI Configuration (Mock Interview Module — Server-Side Only)
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
+  GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
+  GEMINI_TIMEOUT_MS: process.env.GEMINI_TIMEOUT_MS ? parseInt(process.env.GEMINI_TIMEOUT_MS, 10) : 30000,
 };
 
 export function validateEnv() {

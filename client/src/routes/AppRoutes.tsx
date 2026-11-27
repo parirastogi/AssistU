@@ -15,6 +15,9 @@ import { DsaLibraryPage } from '../pages/dsa/DsaLibraryPage';
 import { DsaWorkspacePage } from '../pages/dsa/DsaWorkspacePage';
 import { PracticeListPage } from '../pages/practice/PracticeListPage';
 import { ProblemWorkspacePage } from '../pages/practice/ProblemWorkspacePage';
+import { MockInterviewSetupPage } from '../pages/mock-interview/MockInterviewSetupPage';
+import { MockInterviewRoomPage } from '../pages/mock-interview/MockInterviewRoomPage';
+import { MockInterviewResultsPage } from '../pages/mock-interview/MockInterviewResultsPage';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -48,6 +51,11 @@ export const AppRoutes: React.FC = () => {
         {/* DSA Prompting Round Routes */}
         <Route path="/dsa" element={<DsaLibraryPage />} />
         <Route path="/dsa/workspace/:sessionId" element={<DsaWorkspacePage />} />
+
+        {/* AI Mock Interview Routes */}
+        <Route path="/mock-interview" element={<MockInterviewSetupPage />} />
+        <Route path="/mock-interview/session/:sessionId" element={<MockInterviewRoomPage />} />
+        <Route path="/mock-interview/results/:sessionId" element={<MockInterviewResultsPage />} />
 
         {/* College Assessment Routes */}
         <Route path="/college/admin" element={<AdminAssessmentsPage />} />

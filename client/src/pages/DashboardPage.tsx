@@ -68,6 +68,10 @@ export const DashboardPage: React.FC = () => {
       navigate('/dsa');
       return;
     }
+    if (id === 'mock-interview') {
+      navigate('/mock-interview');
+      return;
+    }
     setModalData({
       isOpen: true,
       title,
@@ -431,13 +435,13 @@ export const DashboardPage: React.FC = () => {
 
                   <div className="pt-2 flex items-center justify-between border-t border-[#1E293B]">
                     <span className={`text-[11px] font-medium transition-colors ${
-                      feature.id === 'coding-practice' || feature.id === 'prompt-assessment'
+                      feature.id === 'coding-practice' || feature.id === 'prompt-assessment' || feature.id === 'mock-interview'
                         ? 'text-cyan-400 font-semibold group-hover:text-cyan-300'
                         : 'text-slate-500 group-hover:text-indigo-400'
                     }`}>
                       {feature.id === 'coding-practice'
                         ? '42 Problems Available'
-                        : feature.id === 'prompt-assessment'
+                        : feature.id === 'prompt-assessment' || feature.id === 'mock-interview'
                         ? 'Active Assessment'
                         : 'Coming in next phase'}
                     </span>

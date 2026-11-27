@@ -311,13 +311,23 @@ export const DashboardLayout: React.FC = () => {
                 AI Interview
               </span>
               <div className="space-y-1">
-                <button
-                  onClick={() => handleOpenComingSoon('AI Mock Interview', 'Adaptive voice and text technical interviews with dynamic follow-up questions and resume analysis.')}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors text-left"
+                <Link
+                  to="/mock-interview"
+                  onClick={() => setIsSidebarOpen(false)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    location.pathname.startsWith('/mock-interview')
+                      ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                  }`}
                 >
-                  <Bot className="w-4 h-4 text-emerald-400" />
-                  <span>Mock Interview</span>
-                </button>
+                  <div className="flex items-center gap-3">
+                    <Bot className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Mock Interview</span>
+                  </div>
+                  <span className="text-[9px] bg-emerald-500/20 text-emerald-300 font-bold px-1.5 py-0.5 rounded border border-emerald-500/30">
+                    Active
+                  </span>
+                </Link>
               </div>
             </div>
 
